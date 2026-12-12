@@ -2,6 +2,8 @@ import base64
 import io
 import json
 import matplotlib
+import numpy as np
+import pandas as pd
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt

@@ -3,6 +3,7 @@ import io
 import json
 import matplotlib
 matplotlib.use("Agg")
+
 import matplotlib.pyplot as plt
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -16,6 +17,35 @@ router = APIRouter(prefix="/api/ej05", tags=["05 - Reducción 2D"])
 X, y = load_digits(return_X_y=True)
 X_scaled = StandardScaler().fit_transform(X)
 
+def evaluate_model(model, X, y, k=5, metrics=("accuracy", "f1", "roc_auc")):
+    """
+    Evalúa un modelo con k-fold cross-validation (estratificado si es clasificación).
+
+    Recibe:
+        model   : un modelo o un Pipeline de scikit-learn (sin entrenar).
+        X, y    : variables explicativas y variable objetivo.
+        k       : cantidad de pliegues (por defecto 5).
+        metrics : métricas a calcular, con los nombres que usa scikit-learn.
+    Devuelve:
+        Un DataFrame con una fila por métrica y dos columnas: media y desvío entre los k pliegues.
+    """
+
+    # Si y es entera (clases), usa pliegues estratificados para conservar la proporción
+    # de cada clase; si tiene decimales (regresión), usa k-fold común.
+    if not np.issubdtype(np.asarray(y).dtype, np.floating):
+        cv = StratifiedKFold(n_splits=k, shuffle=True, random_state=SEMILLA)
+    else:
+        cv = KFold(n_splits=k, shuffle=True, random_state=SEMILLA)
+
+    # Entrena y evalúa el modelo k veces; cada pliegue funciona una vez como prueba
+    resultados = cross_validate(model, X, y, cv=cv, scoring=list(metrics))
+
+    # Resume cada métrica con su media y su desvío entre pliegues
+    tabla = pd.DataFrame(
+        {m: [resultados[f"test_{m}"].mean(), resultados[f"test_{m}"].std()] for m in metrics},
+        index=["media", "desvío"],
+    ).T
+    return tabla
 
 def graficar_2d(Z, titulo, con_etiquetas=True):
     fig, ax = plt.subplots(figsize=(5, 4.2))

@@ -13,7 +13,10 @@ from sklearn.datasets import load_digits
 from sklearn.decomposition import KernelPCA, PCA
 from sklearn.manifold import TSNE
 from sklearn.preprocessing import StandardScaler
-
+from sklearn.model_selection import StratifiedKFold, KFold, cross_validate
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 router = APIRouter(prefix="/api/ej05", tags=["05 - Reducción 2D"])
 
 X, y = load_digits(return_X_y=True)

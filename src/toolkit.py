@@ -19,13 +19,14 @@ router = APIRouter(prefix="/api/ej05", tags=["05 - Reducción 2D"])
 X, y = load_digits(return_X_y=True)
 X_scaled = StandardScaler().fit_transform(X)
 
-def evaluate_model(model, X, y, k=5, metrics=("accuracy", "f1", "roc_auc")):
+def evaluate_model(model, X, y, seed, k=5, metrics=("accuracy", "f1", "roc_auc")):
     """
     Evalúa un modelo con k-fold cross-validation (estratificado si es clasificación).
 
     Recibe:
         model   : un modelo o un Pipeline de scikit-learn (sin entrenar).
         X, y    : variables explicativas y variable objetivo.
+        seed
         k       : cantidad de pliegues (por defecto 5).
         metrics : métricas a calcular, con los nombres que usa scikit-learn.
     Devuelve:
@@ -35,9 +36,9 @@ def evaluate_model(model, X, y, k=5, metrics=("accuracy", "f1", "roc_auc")):
     # Si y es entera (clases), usa pliegues estratificados para conservar la proporción
     # de cada clase; si tiene decimales (regresión), usa k-fold común.
     if not np.issubdtype(np.asarray(y).dtype, np.floating):
-        cv = StratifiedKFold(n_splits=k, shuffle=True, random_state=SEMILLA)
+        cv = StratifiedKFold(n_splits=k, shuffle=True, random_state=seed)
     else:
-        cv = KFold(n_splits=k, shuffle=True, random_state=SEMILLA)
+        cv = KFold(n_splits=k, shuffle=True, random_state=seed)
 
     # Entrena y evalúa el modelo k veces; cada pliegue funciona una vez como prueba
     resultados = cross_validate(model, X, y, cv=cv, scoring=list(metrics))

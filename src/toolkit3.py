@@ -121,3 +121,111 @@ def cargar_dataset(nombre_archivo, openml_name, data_dir, version="active"):
 
     print(f"{openml_name:14s} | origen: {origen} | forma: {df.shape}")
     return df
+
+
+
+from sklearn.model_selection import learning_curve
+import matplotlib.pyplot as plt
+import numpy as np
+
+def plot_learning_curves(model, X, y, scoring="accuracy", cv=5):
+    """
+    Recibe un modelo o Pipeline, los datos, la métrica
+    de evaluación y la cantidad de folds.
+    Genera las curvas de aprendizaje.
+    """
+
+    # 1. Calcular las curvas de aprendizaje
+    train_sizes, train_scores, val_scores = learning_curve(
+        model,
+        X,
+        y,
+        cv=cv,
+        scoring=scoring,
+        train_sizes=np.linspace(0.1, 1.0, 10),
+        n_jobs=-1
+    )
+
+    # 2. Calcular los promedios
+    train_mean = train_scores.mean(axis=1)
+    val_mean = val_scores.mean(axis=1)
+
+    # Convertir las métricas negativas en errores positivos
+    if scoring.startswith("neg_"):
+        train_mean = -train_mean
+        val_mean = -val_mean
+
+    # 3. Graficar los resultados
+    plt.figure(figsize=(8, 5))
+
+    plt.plot(train_sizes, train_mean, "o-",
+             label="Entrenamiento")
+
+    plt.plot(train_sizes, val_mean, "s-",
+             label="Validación")
+
+    plt.xlabel("Cantidad de datos de entrenamiento")
+    plt.ylabel(scoring.replace("neg_", ""))
+    plt.title("Curvas de aprendizaje")
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+
+
+from sklearn.inspection import permutation_importance
+
+def explain_model(model, X_test, y_test,
+                  n_repeats=10,
+                  random_state=42,
+                  color="#4C72B0",
+                  title=None,
+                  scoring="neg_root_mean_squared_error"):
+    """
+    Recibe un modelo entrenado y datos de prueba.
+    Calcula la importancia de variables por permutación.
+    Devuelve la figura y el ranking de importancia.
+    """
+
+    # 1. Calcular la importancia por permutación
+    perm = permutation_importance(
+        model,
+        X_test,
+        y_test,
+        scoring=scoring,
+        n_repeats=n_repeats,
+        random_state=random_state,
+        n_jobs=-1
+    )
+
+    # 2. Ordenar las variables por importancia
+    idx_orden = np.argsort(perm.importances_mean)
+
+    nombres = np.array(X_test.columns)[idx_orden]
+    medias = perm.importances_mean[idx_orden]
+    desvios = perm.importances_std[idx_orden]
+
+    # 3. Generar el gráfico
+    fig, ax = plt.subplots(
+        figsize=(10, max(5, len(nombres) * 0.3))
+    )
+
+    ax.barh(nombres, medias, xerr=desvios,
+            color=color, alpha=0.85, capsize=4)
+
+    if scoring == "neg_root_mean_squared_error":
+        ax.set_xlabel("Aumento del RMSE al permutar (USD)")
+    else:
+        ax.set_xlabel(f"Disminución del score: {scoring}")
+
+    ax.set_title(title or "Importancia por permutación")
+    ax.grid(axis="x", linestyle="--", alpha=0.5)
+
+    plt.tight_layout()
+
+    # 4. Generar el ranking de variables
+    ranking = pd.Series(
+        perm.importances_mean,
+        index=X_test.columns
+    ).sort_values(ascending=False)
+
+    return fig, ranking

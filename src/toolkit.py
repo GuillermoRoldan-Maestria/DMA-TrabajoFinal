@@ -2,6 +2,8 @@ import random
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
+from sklearn.datasets import fetch_openml
 
 from sklearn.base import is_regressor, clone
 from sklearn.preprocessing import StandardScaler
@@ -10,6 +12,7 @@ from sklearn.decomposition import PCA, KernelPCA
 from sklearn.manifold import TSNE
 from sklearn.metrics import silhouette_score
 from sklearn.inspection import permutation_importance
+
 
 # Ejercicio 1: Curvas de aprendizaje
 def plot_learning_curves(model, X, y, cv=5, scoring="accuracy"):
@@ -178,3 +181,22 @@ def curvas_km(df, duracion, evento, grupo, orden=None, tiempos=(12, 24, 48, 72))
     tabla = pd.DataFrame(filas).T
     tabla.columns = [f"t={c}" if c != "mediana" else c for c in tabla.columns]
     return fig, tabla
+
+# Funciones Adicionales
+# Carga de datasets
+
+def cargar_dataset(nombre_archivo, openml_name, data_dir, version="active"):
+    ruta = Path(data_dir) / nombre_archivo
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+
+    if ruta.exists():
+        df = pd.read_csv(ruta)
+        origen = f"local ({ruta.name})"
+    else:
+        dataset = fetch_openml(name=openml_name, version=version, as_frame=True)
+        df = dataset.frame
+        df.to_csv(ruta, index=False)
+        origen = f"OpenML ('{openml_name}') -> guardado en {ruta.name}"
+
+    print(f"{openml_name:14s} | origen: {origen} | forma: {df.shape}")
+    return df

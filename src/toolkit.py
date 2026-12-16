@@ -102,10 +102,11 @@ def explain_model(model, X_test, y_test, scoring="neg_root_mean_squared_error", 
     perm = permutation_importance(
         model, X_test, y_test, scoring=scoring, n_repeats=n_repeats, random_state=random_state, n_jobs=-1
     )
-    idx = np.argsort(perm.importances_mean)
+    # 
+    idx = np.argsort(perm.importances_mean)[-20:]
     nombres = np.array(X_test.columns)[idx]
 
-    fig, ax = plt.subplots(figsize=(8, 4.8))
+    fig, ax = plt.subplots(figsize=(8, max(4.8, len(nombres) * 0.32)))
     ax.barh(nombres, perm.importances_mean[idx], xerr=perm.importances_std[idx], capsize=4)
     ax.set_title(f"Importancia por permutación - {model.__class__.__name__}")
     ax.grid(axis="x", linestyle="--", alpha=0.5)

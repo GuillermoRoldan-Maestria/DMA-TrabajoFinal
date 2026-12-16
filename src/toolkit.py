@@ -50,7 +50,7 @@ def crear_ventanas(serie, window=12):
 def evaluate_model(model, X, y, k=5, random_state=42):
     if is_regressor(model):
         cv = KFold(n_splits=k, shuffle=True, random_state=random_state)
-        scoring = {"RMSE": "neg_root_mean_squared_error", "R2": "r2"}
+        scoring = {"RMSE": "neg_root_mean_squared_error", "MAE": "neg_mean_absolute_error", "R2": "r2"}
     else:
         cv = StratifiedKFold(n_splits=k, shuffle=True, random_state=random_state)
         scoring = {"Accuracy": "accuracy", "F1": "f1", "AUC": "roc_auc"}
